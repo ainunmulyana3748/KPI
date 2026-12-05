@@ -57,7 +57,7 @@ export async function POST(request: NextRequest) {
     id: invited.user.id,
     username: initialHrd.username,
     email: initialHrd.email,
-    role: "hrd",
+    role: "admin",
     karyawan_id: initialHrd.id,
     karyawan_nik: initialHrd.nik,
     karyawan_nama: initialHrd.name,

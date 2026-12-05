@@ -29,7 +29,7 @@ export function AkunPenggunaPage() {
   // Form states
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState<Role>("karyawan");
+  const [role, setRole] = useState<Role>("staff");
   const [karyawanId, setKaryawanId] = useState(karyawanList[0]?.id || "");
   const [errorMsg, setErrorMsg] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -42,7 +42,7 @@ export function AkunPenggunaPage() {
     setEditingUser(null);
     setUsername("");
     setEmail(firstEmp ? firstEmp.email : "");
-    setRole(firstEmp ? firstEmp.role : "karyawan");
+    setRole(firstEmp ? firstEmp.role : "staff");
     setKaryawanId(firstEmp ? firstEmp.id : "");
     setErrorMsg("");
     setIsModalOpen(true);
@@ -186,13 +186,13 @@ export function AkunPenggunaPage() {
             <tbody className="divide-y divide-slate-100 text-xs">
               {userList.map((usr, idx) => {
                 let roleBadge = "bg-slate-100 text-slate-700 border-slate-200";
-                if (usr.role === "hrd") {
+                if (usr.role === "admin") {
                   roleBadge =
                     "bg-purple-50 text-purple-700 border-purple-200 font-bold";
                 } else if (usr.role === "manager") {
                   roleBadge =
                     "bg-indigo-50 text-indigo-700 border-indigo-200 font-bold";
-                } else if (usr.role === "karyawan") {
+                } else if (usr.role === "staff") {
                   roleBadge =
                     "bg-emerald-50 text-emerald-700 border-emerald-200 font-bold";
                 }
@@ -350,9 +350,9 @@ export function AkunPenggunaPage() {
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-semibold"
                   required
                 >
-                  <option value="karyawan">Karyawan (Melihat hasil kinerja pribadi)</option>
+                  <option value="staff">Staff (Melihat hasil kinerja pribadi)</option>
                   <option value="manager">Manager (Input & evaluasi nilai subordinat)</option>
-                  <option value="hrd">HRD / Admin (Akses penuh master & laporan)</option>
+                  <option value="admin">Admin (Super Admin, akses penuh)</option>
                 </select>
               </div>
 

@@ -271,7 +271,7 @@ export function PeriodePenilaianPage() {
                       </div>
                     </td>
                     <td className="py-3.5 px-4 text-center">
-                      {currentUser.role === "hrd" ? (
+                      {currentUser.role === "admin" ? (
                         <select
                           aria-label={`Ubah status ${p.namaPeriode}`}
                           value={p.status}

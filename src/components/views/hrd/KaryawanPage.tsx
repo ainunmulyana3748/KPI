@@ -50,7 +50,7 @@ export function KaryawanPage() {
   const [alamat, setAlamat] = useState("");
   const [tanggalBergabung, setTanggalBergabung] = useState("");
   const [status, setStatus] = useState<"Aktif" | "Non Aktif">("Aktif");
-  const [role, setRole] = useState<Role>("karyawan");
+  const [role, setRole] = useState<Role>("staff");
   const [errorMsg, setErrorMsg] = useState("");
 
   // Delete confirm modal
@@ -94,7 +94,7 @@ export function KaryawanPage() {
     setAlamat("");
     setTanggalBergabung(new Date().toISOString().split("T")[0]);
     setStatus("Aktif");
-    setRole("karyawan");
+    setRole("staff");
     setErrorMsg("");
     setIsModalOpen(true);
   };
@@ -530,9 +530,9 @@ export function KaryawanPage() {
                     onChange={(e) => setRole(e.target.value as Role)}
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   >
-                    <option value="karyawan">Karyawan</option>
+                    <option value="staff">Staff</option>
                     <option value="manager">Manager</option>
-                    <option value="hrd">HRD / Admin</option>
+                    <option value="admin">Admin (Super Admin)</option>
                   </select>
                 </div>
               </div>

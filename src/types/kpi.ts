@@ -1,4 +1,4 @@
-export type Role = "hrd" | "manager" | "karyawan";
+export type Role = "admin" | "manager" | "staff";
 
 export type KategoriNilai =
   | "Sangat Baik"

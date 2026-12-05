@@ -219,7 +219,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         .maybeSingle();
 
       if (!active) return;
-      if (error || !data || !["hrd", "manager", "karyawan"].includes(data.role)) {
+      if (error || !data || !["admin", "manager", "staff"].includes(data.role)) {
         setAuthStatus("unlinked");
         return;
       }
@@ -237,7 +237,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
       setCurrentUser(account);
       setActiveTab(
-        account.role === "hrd"
+        account.role === "admin"
           ? "dashboard"
           : account.role === "manager"
             ? "manager-dashboard"
@@ -245,7 +245,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       );
       setAuthStatus("signed-in");
 
-      if (account.role === "hrd") {
+      if (account.role === "admin") {
         const { data: accounts } = await supabase
           .from("user_accounts")
           .select("id, username, email, role, karyawan_id, karyawan_nik, karyawan_nama, avatar");
@@ -587,7 +587,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const updatePeriode = (id: string, data: Partial<PeriodePenilaian>) => {
     const existing = periodeList.find((p) => p.id === id);
-    if ("status" in data && currentUser.role !== "hrd") return;
+    if ("status" in data && currentUser.role !== "admin") return;
     if (
       data.status && !["Waiting", "Aktif", "Complete"].includes(data.status)
     ) return;

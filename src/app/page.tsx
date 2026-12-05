@@ -33,13 +33,13 @@ function MainDashboardContent() {
   const renderActiveView = () => {
     const hrdTabs = ["dashboard", "divisi", "jabatan", "karyawan", "karyawan-detail", "indikator", "periode", "pengguna", "laporan"];
     const managerTabs = ["manager-dashboard", "manager-penilaian", "manager-form-nilai"];
-    if (currentUser.role === "karyawan" && (hrdTabs.includes(activeTab) || managerTabs.includes(activeTab))) {
+    if (currentUser.role === "staff" && (hrdTabs.includes(activeTab) || managerTabs.includes(activeTab))) {
       return <DashboardKaryawan />;
     }
     if (currentUser.role === "manager" && (hrdTabs.includes(activeTab) || activeTab === "karyawan-dashboard")) {
       return <DashboardManager />;
     }
-    if (currentUser.role === "hrd" && (managerTabs.includes(activeTab) || activeTab === "karyawan-dashboard")) {
+    if (currentUser.role === "admin" && (managerTabs.includes(activeTab) || activeTab === "karyawan-dashboard")) {
       return <DashboardHrd />;
     }
     switch (activeTab) {
@@ -76,7 +76,7 @@ function MainDashboardContent() {
         return <DashboardKaryawan />;
 
       default:
-        return currentUser.role === "hrd" ? <DashboardHrd /> : currentUser.role === "manager" ? <DashboardManager /> : <DashboardKaryawan />;
+        return currentUser.role === "admin" ? <DashboardHrd />   : currentUser.role === "manager" ? <DashboardManager /> : <DashboardKaryawan />;
     }
   };
 

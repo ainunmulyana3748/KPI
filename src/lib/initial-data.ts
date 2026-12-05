@@ -195,7 +195,7 @@ export const INITIAL_KARYAWAN: Karyawan[] = [
     alamat: "Jl. Margonda Raya No. 12, Depok",
     tanggalBergabung: "2022-07-01",
     status: "Aktif",
-    role: "karyawan",
+    role: "staff",
     avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80",
   },
   {
@@ -211,7 +211,7 @@ export const INITIAL_KARYAWAN: Karyawan[] = [
     alamat: "Jl. Tebet Barat Dalam No. 88, Jakarta Selatan",
     tanggalBergabung: "2023-01-10",
     status: "Aktif",
-    role: "karyawan",
+    role: "staff",
     avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80",
   },
 
@@ -229,7 +229,7 @@ export const INITIAL_KARYAWAN: Karyawan[] = [
     alamat: "Jl. Kemang Raya No. 19, Jakarta Selatan",
     tanggalBergabung: "2020-05-18",
     status: "Aktif",
-    role: "hrd",
+    role: "admin",
     avatar: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80",
   },
   {
@@ -245,7 +245,7 @@ export const INITIAL_KARYAWAN: Karyawan[] = [
     alamat: "Jl. Cempaka Putih No. 102, Jakarta Pusat",
     tanggalBergabung: "2022-09-01",
     status: "Aktif",
-    role: "hrd",
+    role: "admin",
     avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80",
   },
   {
@@ -261,7 +261,7 @@ export const INITIAL_KARYAWAN: Karyawan[] = [
     alamat: "Jl. Bintaro Utama Sektor 3A, Tangerang Selatan",
     tanggalBergabung: "2023-04-12",
     status: "Aktif",
-    role: "karyawan",
+    role: "staff",
     avatar: "https://images.unsplash.com/photo-1580489944761-15a19d654956?w=150&auto=format&fit=crop&q=80",
   },
 
@@ -295,7 +295,7 @@ export const INITIAL_KARYAWAN: Karyawan[] = [
     alamat: "Jl. Radio Dalam No. 34, Jakarta Selatan",
     tanggalBergabung: "2022-11-20",
     status: "Aktif",
-    role: "karyawan",
+    role: "staff",
     avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&auto=format&fit=crop&q=80",
   },
   {
@@ -311,7 +311,7 @@ export const INITIAL_KARYAWAN: Karyawan[] = [
     alamat: "Jl. Rawamangun Muka No. 7, Jakarta Timur",
     tanggalBergabung: "2023-08-15",
     status: "Aktif",
-    role: "karyawan",
+    role: "staff",
     avatar: "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=150&auto=format&fit=crop&q=80",
   },
 
@@ -345,7 +345,7 @@ export const INITIAL_KARYAWAN: Karyawan[] = [
     alamat: "Jl. Kebon Jeruk Raya No. 51, Jakarta Barat",
     tanggalBergabung: "2023-02-01",
     status: "Aktif",
-    role: "karyawan",
+    role: "staff",
     avatar: "https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=150&auto=format&fit=crop&q=80",
   },
   {
@@ -361,7 +361,7 @@ export const INITIAL_KARYAWAN: Karyawan[] = [
     alamat: "Jl. Galaxy Raya Blok H No. 4, Bekasi Selatan",
     tanggalBergabung: "2023-06-18",
     status: "Aktif",
-    role: "karyawan",
+    role: "staff",
     avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80",
   },
 
@@ -395,7 +395,7 @@ export const INITIAL_KARYAWAN: Karyawan[] = [
     alamat: "Jl. Daan Mogot KM 14, Jakarta Barat",
     tanggalBergabung: "2022-04-05",
     status: "Aktif",
-    role: "karyawan",
+    role: "staff",
     avatar: "https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?w=150&auto=format&fit=crop&q=80",
   },
   {
@@ -411,7 +411,7 @@ export const INITIAL_KARYAWAN: Karyawan[] = [
     alamat: "Jl. Raya Pasar Minggu No. 17, Jakarta Selatan",
     tanggalBergabung: "2023-10-01",
     status: "Aktif",
-    role: "karyawan",
+    role: "staff",
     avatar: "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=150&auto=format&fit=crop&q=80",
   },
 ];
@@ -514,7 +514,7 @@ export const INITIAL_USERS: UserAccount[] = [
     id: "usr-1",
     username: "admin.hrd",
     email: "siti.rahmawati@kinerja.com",
-    role: "hrd",
+    role: "admin",
     karyawanId: "emp-201",
     karyawanNik: "EMP-2024-201",
     karyawanNama: "Siti Rahmawati, S.Psi.",
@@ -564,7 +564,7 @@ export const INITIAL_USERS: UserAccount[] = [
     id: "usr-6",
     username: "karyawan.rizky",
     email: "rizky.pratama@kinerja.com",
-    role: "karyawan",
+    role: "staff",
     karyawanId: "emp-102",
     karyawanNik: "EMP-2024-102",
     karyawanNama: "Rizky Pratama, M.Cs.",
@@ -574,7 +574,7 @@ export const INITIAL_USERS: UserAccount[] = [
     id: "usr-7",
     username: "karyawan.dewi",
     email: "dewi.lestari@kinerja.com",
-    role: "karyawan",
+    role: "staff",
     karyawanId: "emp-203",
     karyawanNik: "EMP-2024-203",
     karyawanNama: "Dewi Lestari, S.M.",

@@ -3,7 +3,7 @@ import { createClient as createSupabaseAdmin } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import type { Role } from "@/types/kpi";
 
-const allowedRoles: Role[] = ["hrd", "manager", "karyawan"];
+const allowedRoles: Role[] = ["admin", "manager", "staff"];
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export async function PUT(
@@ -21,7 +21,7 @@ export async function PUT(
     .select("role")
     .eq("id", user.id)
     .maybeSingle();
-  if (requester?.role !== "hrd") {
+  if (requester?.role !== "admin") {
     return NextResponse.json({ error: "Hanya HRD yang dapat mengubah akun pengguna." }, { status: 403 });
   }
 

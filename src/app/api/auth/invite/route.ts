@@ -3,7 +3,7 @@ import { createClient as createSupabaseAdmin } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import type { Role } from "@/types/kpi";
 
-const allowedRoles: Role[] = ["hrd", "manager", "karyawan"];
+const allowedRoles: Role[] = ["admin", "manager", "staff"];
 
 export async function POST(request: NextRequest) {
   const supabase = await createClient();
@@ -15,7 +15,7 @@ export async function POST(request: NextRequest) {
     .select("role")
     .eq("id", user.id)
     .maybeSingle();
-  if (requester?.role !== "hrd") {
+  if (requester?.role !== "admin") {
     return NextResponse.json({ error: "Hanya HRD yang dapat mengundang pengguna." }, { status: 403 });
   }
 
