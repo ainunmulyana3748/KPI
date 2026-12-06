@@ -341,13 +341,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       periodeList[0];
 
     const evals = penilaianList.filter(
-      (p) => p.periodeId === targetPeriod.id && p.status === "Sudah Dinilai"
+      (p) => p.periodeId === targetPeriod?.id && p.status === "Sudah Dinilai"
     );
 
     if (evals.length === 0) {
       return {
-        periodeNama: targetPeriod.namaPeriode,
-        quartalLabel: targetPeriod.quartalLabel,
+        periodeNama: targetPeriod?.namaPeriode ?? "",
+        quartalLabel: targetPeriod?.quartalLabel ?? "",
         totalEvaluasi: 0,
         avgScore: 0,
         highest: null,
@@ -372,8 +372,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
 
     return {
-      periodeNama: targetPeriod.namaPeriode,
-      quartalLabel: targetPeriod.quartalLabel,
+      periodeNama: targetPeriod?.namaPeriode ?? "",
+      quartalLabel: targetPeriod?.quartalLabel ?? "",
       totalEvaluasi: evals.length,
       avgScore,
       highest: highestEval
