@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect } from "react";
+import useSWR from "swr";
 import {
   Divisi,
   Jabatan,
@@ -18,10 +19,20 @@ import {
   INITIAL_JABATAN,
   INITIAL_KARYAWAN,
   INITIAL_INDIKATOR,
-  INITIAL_PERIODE,
   INITIAL_USERS,
   INITIAL_PENILAIAN,
 } from "@/lib/initial-data";
+
+type PeriodeMutationResult = { success: boolean; message?: string };
+
+const NO_PERIODE: PeriodePenilaian[] = [];
+
+async function fetchPeriodeList(url: string): Promise<PeriodePenilaian[]> {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error("Gagal memuat periode penilaian");
+  const result = (await response.json()) as { periode: PeriodePenilaian[] };
+  return result.periode;
+}
 
 interface QuarterStats {
   periodeNama: string;
@@ -101,9 +112,9 @@ interface AppContextType {
   deleteIndikator: (id: string) => void;
 
   // CRUD Periode
-  addPeriode: (data: Omit<PeriodePenilaian, "id">) => { success: boolean; message?: string };
-  updatePeriode: (id: string, data: Partial<PeriodePenilaian>) => void;
-  deletePeriode: (id: string) => void;
+  addPeriode: (data: Omit<PeriodePenilaian, "id">) => Promise<PeriodeMutationResult>;
+  updatePeriode: (id: string, data: Partial<PeriodePenilaian>) => Promise<PeriodeMutationResult>;
+  deletePeriode: (id: string) => Promise<PeriodeMutationResult>;
 
   // CRUD Akun Pengguna
   addUser: (data: Omit<UserAccount, "id"> & { id?: string }) => void;
@@ -148,8 +159,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [jabatanList, setJabatanList] = useState<Jabatan[]>(INITIAL_JABATAN);
   const [karyawanList, setKaryawanList] = useState<Karyawan[]>(INITIAL_KARYAWAN);
   const [indikatorList, setIndikatorList] = useState<IndikatorKpi[]>(INITIAL_INDIKATOR);
-  const [periodeList, setPeriodeList] = useState<PeriodePenilaian[]>(INITIAL_PERIODE);
-  const [userList, setUserList] = useState<UserAccount[]>(INITIAL_USERS);
+  const { data: periodeData, mutate: mutatePeriode } = useSWR<PeriodePenilaian[]>(
+    authStatus === "signed-in" ? "/api/periode" : null,
+    fetchPeriodeList,
+  );
+  const periodeList = periodeData ?? NO_PERIODE;
+  const [userList, setUserList] = useState<UserAccount[]>([]);
   const [penilaianList, setPenilaianList] = useState<PenilaianKinerja[]>(INITIAL_PENILAIAN);
 
   // LocalStorage loading & persistence
@@ -168,12 +183,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const savedIndikator = localStorage.getItem("kpi_indikator");
       if (savedIndikator) setIndikatorList(JSON.parse(savedIndikator));
 
-      const savedPeriode = localStorage.getItem("kpi_periode");
-      if (savedPeriode) setPeriodeList(JSON.parse(savedPeriode));
-
-      const savedUsers = localStorage.getItem("kpi_users");
-      if (savedUsers) setUserList(JSON.parse(savedUsers));
-
       const savedPenilaian = localStorage.getItem("kpi_penilaian");
       if (savedPenilaian) setPenilaianList(JSON.parse(savedPenilaian));
 
@@ -190,8 +199,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       localStorage.setItem("kpi_jabatan", JSON.stringify(jabatanList));
       localStorage.setItem("kpi_karyawan", JSON.stringify(karyawanList));
       localStorage.setItem("kpi_indikator", JSON.stringify(indikatorList));
-      localStorage.setItem("kpi_periode", JSON.stringify(periodeList));
-      localStorage.setItem("kpi_users", JSON.stringify(userList));
       localStorage.setItem("kpi_penilaian", JSON.stringify(penilaianList));
     } catch {
       // LocalStorage error ignore
@@ -202,8 +209,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     jabatanList,
     karyawanList,
     indikatorList,
-    periodeList,
-    userList,
     penilaianList,
   ]);
 
@@ -269,7 +274,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!session?.user) {
         setAuthStatus("signed-out");
-        setUserList(INITIAL_USERS);
+        setUserList([]);
         return;
       }
       setAuthStatus("loading");
@@ -550,64 +555,35 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setIndikatorList((prev) => prev.filter((i) => i.id !== id));
   };
 
-  // Periode CRUD
-  const addPeriode = (data: Omit<PeriodePenilaian, "id">) => {
-    // Validate future dates requirement:
-    const today = new Date().toISOString().split("T")[0];
-    if (data.startDate < today) {
-      return {
-        success: false,
-        message: "Tanggal mulai pengisian hanya bisa diisi dengan tanggal hari ini atau masa depan.",
-      };
+  // Periode CRUD: validated and stored on the server via /api/periode
+  const requestPeriode = async (url: string, init: RequestInit): Promise<PeriodeMutationResult> => {
+    try {
+      const response = await fetch(url, {
+        ...init,
+        headers: { "Content-Type": "application/json" },
+      });
+      const result = (await response.json().catch(() => ({}))) as { error?: string };
+      if (!response.ok) {
+        return { success: false, message: result.error ?? "Permintaan periode gagal." };
+      }
+      await mutatePeriode();
+      return { success: true };
+    } catch {
+      return { success: false, message: "Tidak dapat terhubung ke server. Coba lagi." };
     }
-    if (data.endDate <= data.startDate) {
-      return {
-        success: false,
-        message: "Tanggal akhir pengisian harus lebih besar dari tanggal mulai pengisian.",
-      };
-    }
-
-    // Determine status automatically
-    let status: PeriodePenilaian["status"] = "Waiting";
-    if (today >= data.startDate && today <= data.endDate) {
-      status = "Aktif";
-    } else if (today > data.endDate) {
-      status = "Complete";
-    }
-
-    const newPeriode: PeriodePenilaian = {
-      ...data,
-      id: `per-${Date.now()}`,
-      status: data.status || status,
-    };
-
-    setPeriodeList((prev) => [newPeriode, ...prev]);
-    return { success: true };
   };
 
-  const updatePeriode = (id: string, data: Partial<PeriodePenilaian>) => {
-    const existing = periodeList.find((p) => p.id === id);
-    if ("status" in data && currentUser.role !== "admin") return;
-    if (
-      data.status && !["Waiting", "Aktif", "Complete"].includes(data.status)
-    ) return;
-    if (
-      existing?.status === "Complete" &&
-      Object.keys(data).some((key) => key !== "status")
-    ) return;
+  const addPeriode = (data: Omit<PeriodePenilaian, "id">) =>
+    requestPeriode("/api/periode", { method: "POST", body: JSON.stringify(data) });
 
-    setPeriodeList((prev) =>
-      prev.map((p) => (p.id === id ? { ...p, ...data } : p))
-    );
-  };
+  const updatePeriode = (id: string, data: Partial<PeriodePenilaian>) =>
+    requestPeriode(`/api/periode/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
 
-  const deletePeriode = (id: string) => {
-    const existing = periodeList.find((p) => p.id === id);
-    if (existing?.status === "Complete") {
-      return; // Complete cannot be deleted
-    }
-    setPeriodeList((prev) => prev.filter((p) => p.id !== id));
-  };
+  const deletePeriode = (id: string) =>
+    requestPeriode(`/api/periode/${encodeURIComponent(id)}`, { method: "DELETE" });
 
   // User Accounts CRUD
   const addUser = (data: Omit<UserAccount, "id"> & { id?: string }) => {

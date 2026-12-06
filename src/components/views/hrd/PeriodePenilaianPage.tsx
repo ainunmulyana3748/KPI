@@ -25,6 +25,7 @@ export function PeriodePenilaianPage() {
   } = useApp();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
   const [editingPeriode, setEditingPeriode] = useState<PeriodePenilaian | null>(
     null
   );
@@ -112,7 +113,7 @@ export function PeriodePenilaianPage() {
     setIsModalOpen(true);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!namaPeriode.trim() || !startDate || !endDate) {
       setErrorMsg("Semua kolom tanggal dan nama periode wajib diisi!");
@@ -123,29 +124,20 @@ export function PeriodePenilaianPage() {
       return;
     }
 
-    if (editingPeriode) {
-      updatePeriode(editingPeriode.id, {
-        namaPeriode: namaPeriode.trim(),
-        quartal,
-        quartalLabel,
-        tahun,
-        startDate,
-        endDate,
-      });
-    } else {
-      const res = addPeriode({
-        namaPeriode: namaPeriode.trim(),
-        quartal,
-        quartalLabel,
-        tahun,
-        startDate,
-        endDate,
-        status: "Waiting",
-      });
-      if (!res.success) {
-        setErrorMsg(res.message || "Gagal menyimpan periode");
-        return;
-      }
+    const payload = {
+      namaPeriode: namaPeriode.trim(),
+      quartal,
+      quartalLabel,
+      tahun,
+      startDate,
+      endDate,
+    };
+    const res = editingPeriode
+      ? await updatePeriode(editingPeriode.id, payload)
+      : await addPeriode({ ...payload, status: "Waiting" });
+    if (!res.success) {
+      setErrorMsg(res.message || "Gagal menyimpan periode");
+      return;
     }
     setIsModalOpen(false);
   };
@@ -275,7 +267,7 @@ export function PeriodePenilaianPage() {
                         <select
                           aria-label={`Ubah status ${p.namaPeriode}`}
                           value={p.status}
-                          onChange={(event) => updatePeriode(p.id, { status: event.target.value as PeriodeStatus })}
+                          onChange={(event) => void updatePeriode(p.id, { status: event.target.value as PeriodeStatus })}
                           className={`rounded-full border px-2.5 py-1 text-xs font-semibold outline-none focus:ring-2 focus:ring-indigo-500 ${statusBadge}`}
                         >
                           <option value="Waiting">Waiting</option>
@@ -482,18 +474,31 @@ export function PeriodePenilaianPage() {
             <p className="text-xs text-slate-500 mb-4">
               Periode yang dihapus tidak dapat dipulihkan.
             </p>
+            {deleteError && (
+              <p role="alert" className="text-xs text-rose-600 mb-4">
+                {deleteError}
+              </p>
+            )}
             <div className="flex justify-end gap-2">
               <button
                 type="button"
-                onClick={() => setDeleteId(null)}
+                onClick={() => {
+                  setDeleteId(null);
+                  setDeleteError("");
+                }}
                 className="px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-100 rounded-lg"
               >
                 Batal
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  deletePeriode(deleteId);
+                onClick={async () => {
+                  const res = await deletePeriode(deleteId);
+                  if (!res.success) {
+                    setDeleteError(res.message || "Gagal menghapus periode");
+                    return;
+                  }
+                  setDeleteError("");
                   setDeleteId(null);
                 }}
                 className="px-3 py-1.5 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg shadow-xs"
