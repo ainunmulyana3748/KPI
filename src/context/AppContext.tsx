@@ -10,28 +10,61 @@ import {
   PeriodePenilaian,
   PenilaianKinerja,
   UserAccount,
-  KategoriNilai,
-  getKategoriByScore,
 } from "@/types/kpi";
 import { createClient } from "@/lib/supabase/client";
+import { INITIAL_USERS } from "@/lib/initial-data";
 import {
-  INITIAL_DIVISI,
-  INITIAL_JABATAN,
-  INITIAL_KARYAWAN,
-  INITIAL_INDIKATOR,
-  INITIAL_USERS,
-  INITIAL_PENILAIAN,
-} from "@/lib/initial-data";
+  fetchDivisi,
+  fetchIndikator,
+  fetchJabatan,
+  fetchKaryawan,
+  fetchPenilaian,
+  fetchUserAccounts,
+} from "@/lib/kpi-data";
 
-type PeriodeMutationResult = { success: boolean; message?: string };
+type MutationResult = { success: boolean; message?: string };
+type HttpMethod = "POST" | "PUT" | "DELETE";
 
+const NO_DIVISI: Divisi[] = [];
+const NO_JABATAN: Jabatan[] = [];
+const NO_KARYAWAN: Karyawan[] = [];
+const NO_INDIKATOR: IndikatorKpi[] = [];
 const NO_PERIODE: PeriodePenilaian[] = [];
+const NO_PENILAIAN: PenilaianKinerja[] = [];
+const NO_USERS: UserAccount[] = [];
 
 async function fetchPeriodeList(url: string): Promise<PeriodePenilaian[]> {
   const response = await fetch(url);
   if (!response.ok) throw new Error("Gagal memuat periode penilaian");
   const result = (await response.json()) as { periode: PeriodePenilaian[] };
   return result.periode;
+}
+
+async function sendMutation(url: string, method: HttpMethod, body?: unknown): Promise<MutationResult> {
+  try {
+    const response = await fetch(url, {
+      method,
+      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const result = (await response.json().catch(() => ({}))) as { error?: string };
+    if (!response.ok) return { success: false, message: result.error ?? "Permintaan gagal." };
+    return { success: true };
+  } catch {
+    return { success: false, message: "Tidak dapat terhubung ke server. Coba lagi." };
+  }
+}
+
+// Sends the change to the server, then refreshes the affected cached lists from the database.
+async function runMutation(
+  url: string,
+  method: HttpMethod,
+  body: unknown,
+  revalidate: () => Promise<unknown>,
+): Promise<MutationResult> {
+  const result = await sendMutation(url, method, body);
+  if (result.success) await revalidate();
+  return result;
 }
 
 interface QuarterStats {
@@ -92,37 +125,37 @@ interface AppContextType {
   getQuarterStats: (periodeId?: string) => QuarterStats;
 
   // CRUD Divisi
-  addDivisi: (data: Omit<Divisi, "id">) => void;
-  updateDivisi: (id: string, data: Partial<Divisi>) => void;
-  deleteDivisi: (id: string) => void;
+  addDivisi: (data: Omit<Divisi, "id">) => Promise<MutationResult>;
+  updateDivisi: (id: string, data: Partial<Divisi>) => Promise<MutationResult>;
+  deleteDivisi: (id: string) => Promise<MutationResult>;
 
   // CRUD Jabatan
-  addJabatan: (data: Omit<Jabatan, "id">) => void;
-  updateJabatan: (id: string, data: Partial<Jabatan>) => void;
-  deleteJabatan: (id: string) => void;
+  addJabatan: (data: Omit<Jabatan, "id">) => Promise<MutationResult>;
+  updateJabatan: (id: string, data: Partial<Jabatan>) => Promise<MutationResult>;
+  deleteJabatan: (id: string) => Promise<MutationResult>;
 
   // CRUD Karyawan
-  addKaryawan: (data: Omit<Karyawan, "id">) => void;
-  updateKaryawan: (id: string, data: Partial<Karyawan>) => void;
-  deleteKaryawan: (id: string) => void;
+  addKaryawan: (data: Omit<Karyawan, "id">) => Promise<MutationResult>;
+  updateKaryawan: (id: string, data: Partial<Karyawan>) => Promise<MutationResult>;
+  deleteKaryawan: (id: string) => Promise<MutationResult>;
 
   // CRUD Indikator
-  addIndikator: (data: Omit<IndikatorKpi, "id">) => { success: boolean; message?: string };
-  updateIndikator: (id: string, data: Partial<IndikatorKpi>) => { success: boolean; message?: string };
-  deleteIndikator: (id: string) => void;
+  addIndikator: (data: Omit<IndikatorKpi, "id">) => Promise<MutationResult>;
+  updateIndikator: (id: string, data: Partial<IndikatorKpi>) => Promise<MutationResult>;
+  deleteIndikator: (id: string) => Promise<MutationResult>;
 
   // CRUD Periode
-  addPeriode: (data: Omit<PeriodePenilaian, "id">) => Promise<PeriodeMutationResult>;
-  updatePeriode: (id: string, data: Partial<PeriodePenilaian>) => Promise<PeriodeMutationResult>;
-  deletePeriode: (id: string) => Promise<PeriodeMutationResult>;
+  addPeriode: (data: Omit<PeriodePenilaian, "id">) => Promise<MutationResult>;
+  updatePeriode: (id: string, data: Partial<PeriodePenilaian>) => Promise<MutationResult>;
+  deletePeriode: (id: string) => Promise<MutationResult>;
 
-  // CRUD Akun Pengguna
+  // Akun Pengguna: created and edited through /api/auth/accounts; these refresh the list
   addUser: (data: Omit<UserAccount, "id"> & { id?: string }) => void;
   updateUser: (id: string, data: Partial<UserAccount>) => void;
   deleteUser: (id: string) => void;
 
   // Penilaian Operations
-  savePenilaian: (penilaian: PenilaianKinerja) => void;
+  savePenilaian: (penilaian: PenilaianKinerja) => Promise<MutationResult>;
   getPenilaianByKaryawan: (karyawanId: string) => PenilaianKinerja[];
   getPenilaianForManager: (managerKaryawanId: string, periodeId: string) => {
     karyawan: Karyawan;
@@ -136,7 +169,6 @@ interface AppContextType {
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
-  const [isClient, setIsClient] = useState(false);
   const [authStatus, setAuthStatus] = useState<AppContextType["authStatus"]>("loading");
 
   // States
@@ -154,63 +186,45 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [showIndicatorReminderModal, setShowIndicatorReminderModal] = useState(false);
   const [pendingTabTarget, setPendingTabTarget] = useState<string | null>(null);
 
-  // Core Data
-  const [divisiList, setDivisiList] = useState<Divisi[]>(INITIAL_DIVISI);
-  const [jabatanList, setJabatanList] = useState<Jabatan[]>(INITIAL_JABATAN);
-  const [karyawanList, setKaryawanList] = useState<Karyawan[]>(INITIAL_KARYAWAN);
-  const [indikatorList, setIndikatorList] = useState<IndikatorKpi[]>(INITIAL_INDIKATOR);
+  // Data from the database; lists load only once the session is confirmed
+  const isSignedIn = authStatus === "signed-in";
+  const isAdmin = currentUser.role === "admin";
+  const { data: divisiData, mutate: mutateDivisi } = useSWR<Divisi[]>(
+    isSignedIn ? "divisi" : null,
+    fetchDivisi,
+  );
+  const { data: jabatanData, mutate: mutateJabatan } = useSWR<Jabatan[]>(
+    isSignedIn ? "jabatan" : null,
+    fetchJabatan,
+  );
+  const { data: karyawanData, mutate: mutateKaryawan } = useSWR<Karyawan[]>(
+    isSignedIn ? "karyawan" : null,
+    fetchKaryawan,
+  );
+  const { data: indikatorData, mutate: mutateIndikator } = useSWR<IndikatorKpi[]>(
+    isSignedIn ? "indikator" : null,
+    fetchIndikator,
+  );
   const { data: periodeData, mutate: mutatePeriode } = useSWR<PeriodePenilaian[]>(
-    authStatus === "signed-in" ? "/api/periode" : null,
+    isSignedIn ? "/api/periode" : null,
     fetchPeriodeList,
   );
+  const { data: penilaianData, mutate: mutatePenilaian } = useSWR<PenilaianKinerja[]>(
+    isSignedIn ? "penilaian" : null,
+    fetchPenilaian,
+  );
+  const { data: accountData, mutate: mutateAccounts } = useSWR<UserAccount[]>(
+    isSignedIn && isAdmin ? "user-accounts" : null,
+    fetchUserAccounts,
+  );
+
+  const divisiList = divisiData ?? NO_DIVISI;
+  const jabatanList = jabatanData ?? NO_JABATAN;
+  const karyawanList = karyawanData ?? NO_KARYAWAN;
+  const indikatorList = indikatorData ?? NO_INDIKATOR;
   const periodeList = periodeData ?? NO_PERIODE;
-  const [userList, setUserList] = useState<UserAccount[]>([]);
-  const [penilaianList, setPenilaianList] = useState<PenilaianKinerja[]>(INITIAL_PENILAIAN);
-
-  // LocalStorage loading & persistence
-  useEffect(() => {
-    setIsClient(true);
-    try {
-      const savedDivisi = localStorage.getItem("kpi_divisi");
-      if (savedDivisi) setDivisiList(JSON.parse(savedDivisi));
-
-      const savedJabatan = localStorage.getItem("kpi_jabatan");
-      if (savedJabatan) setJabatanList(JSON.parse(savedJabatan));
-
-      const savedKaryawan = localStorage.getItem("kpi_karyawan");
-      if (savedKaryawan) setKaryawanList(JSON.parse(savedKaryawan));
-
-      const savedIndikator = localStorage.getItem("kpi_indikator");
-      if (savedIndikator) setIndikatorList(JSON.parse(savedIndikator));
-
-      const savedPenilaian = localStorage.getItem("kpi_penilaian");
-      if (savedPenilaian) setPenilaianList(JSON.parse(savedPenilaian));
-
-    } catch {
-      // Fallback
-    }
-  }, []);
-
-  // Save changes to localStorage
-  useEffect(() => {
-    if (!isClient) return;
-    try {
-      localStorage.setItem("kpi_divisi", JSON.stringify(divisiList));
-      localStorage.setItem("kpi_jabatan", JSON.stringify(jabatanList));
-      localStorage.setItem("kpi_karyawan", JSON.stringify(karyawanList));
-      localStorage.setItem("kpi_indikator", JSON.stringify(indikatorList));
-      localStorage.setItem("kpi_penilaian", JSON.stringify(penilaianList));
-    } catch {
-      // LocalStorage error ignore
-    }
-  }, [
-    isClient,
-    divisiList,
-    jabatanList,
-    karyawanList,
-    indikatorList,
-    penilaianList,
-  ]);
+  const penilaianList = penilaianData ?? NO_PENILAIAN;
+  const userList = isAdmin ? accountData ?? NO_USERS : [currentUser];
 
   useEffect(() => {
     const supabase = createClient();
@@ -249,32 +263,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             : "karyawan-dashboard",
       );
       setAuthStatus("signed-in");
-
-      if (account.role === "admin") {
-        const { data: accounts } = await supabase
-          .from("user_accounts")
-          .select("id, username, email, role, karyawan_id, karyawan_nik, karyawan_nama, avatar");
-        if (active && accounts) {
-          setUserList(accounts.map((row) => ({
-            id: row.id,
-            username: row.username,
-            email: row.email,
-            role: row.role as UserAccount["role"],
-            karyawanId: row.karyawan_id,
-            karyawanNik: row.karyawan_nik,
-            karyawanNama: row.karyawan_nama,
-            avatar: row.avatar || undefined,
-          })));
-        }
-      } else {
-        setUserList([account]);
-      }
     };
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!session?.user) {
         setAuthStatus("signed-out");
-        setUserList([]);
         return;
       }
       setAuthStatus("loading");
@@ -291,7 +284,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     await createClient().auth.signOut();
     setAuthStatus("signed-out");
     setCurrentUser(INITIAL_USERS[0]);
-    setUserList(INITIAL_USERS);
     setActiveTab("dashboard");
   };
 
@@ -402,233 +394,81 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
   };
 
-  // Divisi CRUD
-  const addDivisi = (data: Omit<Divisi, "id">) => {
-    const newDiv: Divisi = {
-      ...data,
-      id: `div-${Date.now()}`,
-      created_at: new Date().toISOString().split("T")[0],
-    };
-    setDivisiList((prev) => [newDiv, ...prev]);
-  };
+  // Divisi CRUD: stored through /api/divisi
+  const addDivisi = (data: Omit<Divisi, "id">) =>
+    runMutation("/api/divisi", "POST", data, () => mutateDivisi());
 
-  const updateDivisi = (id: string, data: Partial<Divisi>) => {
-    setDivisiList((prev) =>
-      prev.map((d) => (d.id === id ? { ...d, ...data } : d))
+  const updateDivisi = (id: string, data: Partial<Divisi>) =>
+    runMutation(`/api/divisi/${encodeURIComponent(id)}`, "PUT", data, () =>
+      Promise.all([mutateDivisi(), mutateJabatan(), mutateKaryawan()]),
     );
-    // Also update related jabatan & karyawan if name changed
-    if (data.nama) {
-      setJabatanList((prev) =>
-        prev.map((j) => (j.divisiId === id ? { ...j, divisiNama: data.nama! } : j))
-      );
-      setKaryawanList((prev) =>
-        prev.map((k) => (k.divisiId === id ? { ...k, divisiNama: data.nama! } : k))
-      );
-    }
-  };
 
-  const deleteDivisi = (id: string) => {
-    setDivisiList((prev) => prev.filter((d) => d.id !== id));
-  };
+  const deleteDivisi = (id: string) =>
+    runMutation(`/api/divisi/${encodeURIComponent(id)}`, "DELETE", undefined, () => mutateDivisi());
 
-  // Jabatan CRUD
-  const addJabatan = (data: Omit<Jabatan, "id">) => {
-    const div = divisiList.find((d) => d.id === data.divisiId);
-    const newJab: Jabatan = {
-      ...data,
-      id: `jab-${Date.now()}`,
-      divisiNama: div ? div.nama : data.divisiNama || "",
-      created_at: new Date().toISOString().split("T")[0],
-    };
-    setJabatanList((prev) => [newJab, ...prev]);
-  };
+  // Jabatan CRUD: stored through /api/jabatan
+  const addJabatan = (data: Omit<Jabatan, "id">) =>
+    runMutation("/api/jabatan", "POST", data, () => mutateJabatan());
 
-  const updateJabatan = (id: string, data: Partial<Jabatan>) => {
-    setJabatanList((prev) =>
-      prev.map((j) => {
-        if (j.id === id) {
-          const div = data.divisiId
-            ? divisiList.find((d) => d.id === data.divisiId)
-            : null;
-          return {
-            ...j,
-            ...data,
-            divisiNama: div ? div.nama : j.divisiNama,
-          };
-        }
-        return j;
-      })
+  const updateJabatan = (id: string, data: Partial<Jabatan>) =>
+    runMutation(`/api/jabatan/${encodeURIComponent(id)}`, "PUT", data, () =>
+      Promise.all([mutateJabatan(), mutateKaryawan()]),
     );
-    if (data.nama) {
-      setKaryawanList((prev) =>
-        prev.map((k) => (k.jabatanId === id ? { ...k, jabatanNama: data.nama! } : k))
-      );
-    }
-  };
 
-  const deleteJabatan = (id: string) => {
-    setJabatanList((prev) => prev.filter((j) => j.id !== id));
-  };
+  const deleteJabatan = (id: string) =>
+    runMutation(`/api/jabatan/${encodeURIComponent(id)}`, "DELETE", undefined, () => mutateJabatan());
 
-  // Karyawan CRUD
-  const addKaryawan = (data: Omit<Karyawan, "id">) => {
-    const div = divisiList.find((d) => d.id === data.divisiId);
-    const jab = jabatanList.find((j) => j.id === data.jabatanId);
-    const newKaryawan: Karyawan = {
-      ...data,
-      id: `emp-${Date.now()}`,
-      divisiNama: div ? div.nama : data.divisiNama,
-      jabatanNama: jab ? jab.nama : data.jabatanNama,
-      avatar:
-        data.avatar ||
-        `https://images.unsplash.com/photo-${1534528741775 + Math.floor(Math.random() * 1000)}?w=150&auto=format&fit=crop&q=80`,
-    };
-    setKaryawanList((prev) => [newKaryawan, ...prev]);
-  };
+  // Karyawan CRUD: stored through /api/karyawan; deleting also removes the login account
+  const addKaryawan = (data: Omit<Karyawan, "id">) =>
+    runMutation("/api/karyawan", "POST", data, () => mutateKaryawan());
 
-  const updateKaryawan = (id: string, data: Partial<Karyawan>) => {
-    setKaryawanList((prev) =>
-      prev.map((k) => {
-        if (k.id === id) {
-          const div = data.divisiId ? divisiList.find((d) => d.id === data.divisiId) : null;
-          const jab = data.jabatanId ? jabatanList.find((j) => j.id === data.jabatanId) : null;
-          return {
-            ...k,
-            ...data,
-            divisiNama: div ? div.nama : k.divisiNama,
-            jabatanNama: jab ? jab.nama : k.jabatanNama,
-          };
-        }
-        return k;
-      })
+  const updateKaryawan = (id: string, data: Partial<Karyawan>) =>
+    runMutation(`/api/karyawan/${encodeURIComponent(id)}`, "PUT", data, () =>
+      Promise.all([mutateKaryawan(), mutateAccounts()]),
     );
-  };
 
-  const deleteKaryawan = (id: string) => {
-    setKaryawanList((prev) => prev.filter((k) => k.id !== id));
-    setUserList((prev) => prev.filter((u) => u.karyawanId !== id));
-    setPenilaianList((prev) => prev.filter((p) => p.karyawanId !== id));
-  };
-
-  // Indikator KPI CRUD
-  const addIndikator = (data: Omit<IndikatorKpi, "id">) => {
-    const newBobot = Number(data.bobot) || 0;
-    if (totalBobotIndikator + newBobot > 100) {
-      return {
-        success: false,
-        message: `Total bobot tidak boleh melebihi 100%. Sisa kuota bobot: ${100 - totalBobotIndikator}%.`,
-      };
-    }
-    const newIndikator: IndikatorKpi = {
-      ...data,
-      id: `ind-${Date.now()}`,
-      bobot: newBobot,
-    };
-    setIndikatorList((prev) => [...prev, newIndikator]);
-    return { success: true };
-  };
-
-  const updateIndikator = (id: string, data: Partial<IndikatorKpi>) => {
-    const existing = indikatorList.find((i) => i.id === id);
-    if (!existing) return { success: false, message: "Indikator tidak ditemukan" };
-
-    if (data.bobot !== undefined) {
-      const otherTotal = indikatorList
-        .filter((i) => i.id !== id)
-        .reduce((sum, i) => sum + (Number(i.bobot) || 0), 0);
-      const newBobot = Number(data.bobot) || 0;
-      if (otherTotal + newBobot > 100) {
-        return {
-          success: false,
-          message: `Total bobot tidak boleh melebihi 100%. Maksimal untuk indikator ini: ${100 - otherTotal}%.`,
-        };
-      }
-    }
-
-    setIndikatorList((prev) =>
-      prev.map((i) => (i.id === id ? { ...i, ...data, bobot: data.bobot !== undefined ? Number(data.bobot) : i.bobot } : i))
+  const deleteKaryawan = (id: string) =>
+    runMutation(`/api/karyawan/${encodeURIComponent(id)}`, "DELETE", undefined, () =>
+      Promise.all([mutateKaryawan(), mutateAccounts(), mutatePenilaian()]),
     );
-    return { success: true };
-  };
 
-  const deleteIndikator = (id: string) => {
-    setIndikatorList((prev) => prev.filter((i) => i.id !== id));
-  };
+  // Indikator KPI CRUD: stored through /api/indikator, which enforces the 100% weight limit
+  const addIndikator = (data: Omit<IndikatorKpi, "id">) =>
+    runMutation("/api/indikator", "POST", data, () => mutateIndikator());
+
+  const updateIndikator = (id: string, data: Partial<IndikatorKpi>) =>
+    runMutation(`/api/indikator/${encodeURIComponent(id)}`, "PUT", data, () => mutateIndikator());
+
+  const deleteIndikator = (id: string) =>
+    runMutation(`/api/indikator/${encodeURIComponent(id)}`, "DELETE", undefined, () => mutateIndikator());
 
   // Periode CRUD: validated and stored on the server via /api/periode
-  const requestPeriode = async (url: string, init: RequestInit): Promise<PeriodeMutationResult> => {
-    try {
-      const response = await fetch(url, {
-        ...init,
-        headers: { "Content-Type": "application/json" },
-      });
-      const result = (await response.json().catch(() => ({}))) as { error?: string };
-      if (!response.ok) {
-        return { success: false, message: result.error ?? "Permintaan periode gagal." };
-      }
-      await mutatePeriode();
-      return { success: true };
-    } catch {
-      return { success: false, message: "Tidak dapat terhubung ke server. Coba lagi." };
-    }
-  };
-
   const addPeriode = (data: Omit<PeriodePenilaian, "id">) =>
-    requestPeriode("/api/periode", { method: "POST", body: JSON.stringify(data) });
+    runMutation("/api/periode", "POST", data, () => mutatePeriode());
 
   const updatePeriode = (id: string, data: Partial<PeriodePenilaian>) =>
-    requestPeriode(`/api/periode/${encodeURIComponent(id)}`, {
-      method: "PUT",
-      body: JSON.stringify(data),
-    });
+    runMutation(`/api/periode/${encodeURIComponent(id)}`, "PUT", data, () => mutatePeriode());
 
   const deletePeriode = (id: string) =>
-    requestPeriode(`/api/periode/${encodeURIComponent(id)}`, { method: "DELETE" });
+    runMutation(`/api/periode/${encodeURIComponent(id)}`, "DELETE", undefined, () => mutatePeriode());
 
-  // User Accounts CRUD
-  const addUser = (data: Omit<UserAccount, "id"> & { id?: string }) => {
-    const emp = karyawanList.find((k) => k.id === data.karyawanId);
-    const newUser: UserAccount = {
-      ...data,
-      id: data.id || `usr-${Date.now()}`,
-      karyawanNama: emp ? emp.nama : data.karyawanNama,
-      karyawanNik: emp ? emp.nik : data.karyawanNik,
-      avatar: emp?.avatar,
-    };
-    setUserList((prev) => [newUser, ...prev]);
+  // Akun Pengguna: the server writes happen in /api/auth/accounts; these keep the list in sync
+  const addUser = () => {
+    void mutateAccounts();
   };
 
   const updateUser = (id: string, data: Partial<UserAccount>) => {
-    const emp = data.karyawanId ? karyawanList.find((k) => k.id === data.karyawanId) : null;
-    const updatedAccount = (account: UserAccount): UserAccount => ({
-      ...account,
-      ...data,
-      karyawanNama: data.karyawanNama ?? emp?.nama ?? account.karyawanNama,
-      karyawanNik: data.karyawanNik ?? emp?.nik ?? account.karyawanNik,
-    });
-
-    setUserList((prev) => prev.map((account) => account.id === id ? updatedAccount(account) : account));
-    setCurrentUser((account) => account.id === id ? updatedAccount(account) : account);
+    setCurrentUser((account) => (account.id === id ? { ...account, ...data } : account));
+    void mutateAccounts();
   };
 
-  const deleteUser = (id: string) => {
-    setUserList((prev) => prev.filter((u) => u.id !== id));
+  const deleteUser = () => {
+    void mutateAccounts();
   };
 
-  // Penilaian Operations
-  const savePenilaian = (penilaian: PenilaianKinerja) => {
-    setPenilaianList((prev) => {
-      const idx = prev.findIndex(
-        (p) => p.karyawanId === penilaian.karyawanId && p.periodeId === penilaian.periodeId
-      );
-      if (idx >= 0) {
-        const copy = [...prev];
-        copy[idx] = penilaian;
-        return copy;
-      }
-      return [penilaian, ...prev];
-    });
-  };
+  // Penilaian Operations: stored through /api/penilaian
+  const savePenilaian = (penilaian: PenilaianKinerja) =>
+    runMutation("/api/penilaian", "PUT", penilaian, () => mutatePenilaian());
 
   const getPenilaianByKaryawan = (karyawanId: string) => {
     return penilaianList.filter((p) => p.karyawanId === karyawanId);

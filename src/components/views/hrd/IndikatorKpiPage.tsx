@@ -67,7 +67,7 @@ export function IndikatorKpiPage() {
     setIsModalOpen(true);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!nama.trim()) {
       setErrorMsg("Nama indikator wajib diisi!");
@@ -79,7 +79,7 @@ export function IndikatorKpiPage() {
     }
 
     if (editingIndikator) {
-      const res = updateIndikator(editingIndikator.id, {
+      const res = await updateIndikator(editingIndikator.id, {
         nama: nama.trim(),
         tipe,
         bobot: Number(bobot),
@@ -91,7 +91,7 @@ export function IndikatorKpiPage() {
         return;
       }
     } else {
-      const res = addIndikator({
+      const res = await addIndikator({
         nama: nama.trim(),
         tipe,
         bobot: Number(bobot),
