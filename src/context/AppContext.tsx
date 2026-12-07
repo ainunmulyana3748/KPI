@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useContext, useState, useEffect, useRef } from "react";
 import useSWR from "swr";
 import {
   Divisi,
@@ -170,6 +170,7 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [authStatus, setAuthStatus] = useState<AppContextType["authStatus"]>("loading");
+  const loadedUserIdRef = useRef<string | null>(null);
 
   // States
   const [currentUser, setCurrentUser] = useState<UserAccount>(INITIAL_USERS[0]);
@@ -254,22 +255,28 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         avatar: data.avatar || undefined,
       };
 
+      const isNewSession = loadedUserIdRef.current !== account.id;
+      loadedUserIdRef.current = account.id;
       setCurrentUser(account);
-      setActiveTab(
-        account.role === "admin"
-          ? "dashboard"
-          : account.role === "manager"
-            ? "manager-dashboard"
-            : "karyawan-dashboard",
-      );
+      if (isNewSession) {
+        setActiveTab(
+          account.role === "admin"
+            ? "dashboard"
+            : account.role === "manager"
+              ? "manager-dashboard"
+              : "karyawan-dashboard",
+        );
+      }
       setAuthStatus("signed-in");
     };
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!session?.user) {
+        loadedUserIdRef.current = null;
         setAuthStatus("signed-out");
         return;
       }
+      if (session.user.id === loadedUserIdRef.current) return;
       setAuthStatus("loading");
       window.setTimeout(() => void loadAccount(session.user), 0);
     });
