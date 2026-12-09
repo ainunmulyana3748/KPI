@@ -174,7 +174,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   // States
   const [currentUser, setCurrentUser] = useState<UserAccount>(INITIAL_USERS[0]);
-  const [activeTab, setActiveTab] = useState<string>("dashboard");
+  const [initialTabFromUrl] = useState<string | null>(() =>
+    typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("tab"),
+  );
+  const restoredTabRef = useRef<string | null>(initialTabFromUrl);
+  const [activeTab, setActiveTab] = useState<string>(initialTabFromUrl ?? "dashboard");
   const [isLoadingPage, setIsLoadingPage] = useState<boolean>(false);
   const [selectedKaryawanDetailId, setSelectedKaryawanDetailId] = useState<string | null>(null);
   const [selectedPenilaianDetailId, setSelectedPenilaianDetailId] = useState<string | null>(null);
@@ -228,6 +232,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const userList = isAdmin ? accountData ?? NO_USERS : [currentUser];
 
   useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("tab") === activeTab) return;
+    url.searchParams.set("tab", activeTab);
+    window.history.replaceState(window.history.state, "", url);
+  }, [activeTab]);
+
+  useEffect(() => {
     const supabase = createClient();
     let active = true;
 
@@ -259,13 +270,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       loadedUserIdRef.current = account.id;
       setCurrentUser(account);
       if (isNewSession) {
-        setActiveTab(
+        const defaultTab =
           account.role === "admin"
             ? "dashboard"
             : account.role === "manager"
               ? "manager-dashboard"
-              : "karyawan-dashboard",
-        );
+              : "karyawan-dashboard";
+        setActiveTab(restoredTabRef.current ?? defaultTab);
+        restoredTabRef.current = null;
       }
       setAuthStatus("signed-in");
     };
