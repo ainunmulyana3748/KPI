@@ -108,7 +108,7 @@ export function Sidebar() {
   if (currentUser.role === "staff") currentItems = karyawanNavItems;
 
   return (
-    <aside className="w-full md:w-64 bg-white border-r border-slate-200/90 flex flex-col shrink-0 min-h-[calc(100vh-4rem)]">
+    <aside className="w-full md:w-64 bg-white border-r border-slate-200/90 flex flex-col shrink-0 min-h-0 md:min-h-[calc(100vh-4rem)]">
       {/* Navigation List */}
       <nav className="p-3 space-y-1.5 flex-1">
         {currentItems.map((item) => {

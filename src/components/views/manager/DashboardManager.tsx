@@ -127,7 +127,8 @@ export function DashboardManager() {
         <button
           type="button"
           onClick={() => setActiveTabWithTransition("manager-penilaian")}
-          className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-sm transition"
+          disabled={!selectedPeriodeId}
+          className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50"
         >
           <ClipboardCheck className="w-4 h-4" />
           Buka Tabel Input Nilai
