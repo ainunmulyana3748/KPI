@@ -34,7 +34,7 @@ export function DashboardManager() {
   // Quarter selection (defaults to active quarter Q2 or Q1)
   const currentQ = activePeriode || periodeList[1] || periodeList[0];
   const [selectedPeriodeId, setSelectedPeriodeId] = useState<string>(
-    currentQ.id
+    currentQ?.id ?? ""
   );
 
   // Subordinates under this manager (same divisi, excluding manager himself)
@@ -76,6 +76,8 @@ export function DashboardManager() {
     .sort((a, b) => (b.nilaiAkhir || 0) - (a.nilaiAkhir || 0));
 
   const handleStartNilai = (kId: string) => {
+    if (!selectedPeriodeId) return;
+
     setSelectedNilaiInputTarget({
       karyawanId: kId,
       periodeId: selectedPeriodeId,
@@ -110,9 +112,12 @@ export function DashboardManager() {
           <select
             value={selectedPeriodeId}
             onChange={(e) => setSelectedPeriodeId(e.target.value)}
-            className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            disabled={periodeList.length === 0}
+            className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {periodeList.map((p) => (
+            {periodeList.length === 0 ? (
+              <option value="">Belum ada periode penilaian</option>
+            ) : periodeList.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.namaPeriode} ({p.status})
               </option>
@@ -308,7 +313,8 @@ export function DashboardManager() {
                       <button
                         type="button"
                         onClick={() => handleStartNilai(sub.karyawan.id)}
-                        className={`px-3 py-1.5 rounded-xl font-semibold text-xs transition ${
+                        disabled={!selectedPeriodeId}
+                        className={`px-3 py-1.5 rounded-xl font-semibold text-xs transition disabled:cursor-not-allowed disabled:opacity-50 ${
                           sub.sudahDinilai
                             ? "bg-slate-100 hover:bg-slate-200 text-slate-700"
                             : "bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs"
